@@ -5,6 +5,7 @@ description: >-
   file an issue per failing skill. Use for "check my skill", "audit all
   skills", "스킬 점검해줘", "/authoring:skill-check". Not for
   AGENTS.md/CLAUDE.md — use harness:ai-context.
+disable-model-invocation: true
 compatibility:
   tools: Read, Glob, Grep, Bash
   network: required

@@ -21,14 +21,14 @@ SKILL.md  ──▶  /authoring:skill-check  ──▶  감사 리포트 (PASS/W
 
 ## 3. 결과
 
-Score: 17/17 checks passed (0 warnings, 0 fails, 2 N/A) · Verdict: EXCELLENT
+Score: 16/16 checks passed (0 warnings, 0 fails, 3 N/A) · Verdict: EXCELLENT
 
 | 판정 | 개수 | 해당 검사 |
 |---|---|---|
-| PASS | 17 | 1–17 |
+| PASS | 16 | 1–12, 14–17 |
 | WARN | 0 | — |
 | FAIL | 0 | — |
-| N/A | 2 | 18 Plugin-root Fallback (`CLAUDE_PLUGIN_ROOT` 미사용) · 19 Credential-to-Network Flow (헬퍼가 네트워크 호출을 하지 않음) |
+| N/A | 3 | 13 Model Tier (`disable-model-invocation: true`) · 18 Plugin-root Fallback (`CLAUDE_PLUGIN_ROOT` 미사용) · 19 Credential-to-Network Flow (헬퍼가 네트워크 호출을 하지 않음) |
 
 리포트 발췌:
 ```
@@ -50,7 +50,7 @@ Recommended tier: haiku — audit-only linter, bounded output (declared: haiku, 
 ```
 sh skills/skill-check/lib/skill_check.sh skills/sh-check/SKILL.md \
   PASS PASS PASS PASS PASS PASS PASS PASS PASS PASS N/A
-# 마지막 줄: score  17/17  EXCELLENT
+# 마지막 줄: score  16/16  EXCELLENT
 ```
 
 Next Actions: 없음 (WARN·FAIL 0건). 대상 파일은 수정되지 않았습니다.

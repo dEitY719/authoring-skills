@@ -1,6 +1,7 @@
 ---
 name: skill-create
 description: Create a skill, or improve and evaluate an existing one. Use on "스킬 만들어줘", "make me a skill", "/authoring:skill-create". Authoring — authoring:skill-check audits.
+disable-model-invocation: true
 metadata:
   model_recommendation:
     tier: sonnet

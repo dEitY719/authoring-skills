@@ -4,6 +4,7 @@ description: >-
   Audit a shell script (`*.sh`) against 10 PASS/WARN/FAIL/N/A criteria plus 4
   Safety checks. Use on "check this shell script", "셸 스크립트 점검해줘", "/authoring:sh-check". Do NOT
   use for SKILL.md (authoring:skill-check) or AGENTS.md (harness:ai-context).
+disable-model-invocation: true
 compatibility:
   tools: Read, Glob, Grep, Bash
 metadata:

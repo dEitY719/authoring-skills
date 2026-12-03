@@ -5,6 +5,7 @@ description: >-
   references/. Use on "refactor my skill", "apply progressive
   disclosure", "스킬 너무 길어", "/authoring:skill-refactor", or after
   /authoring:skill-check flags it — that audits, this rewrites.
+disable-model-invocation: true
 compatibility:
   tools: Read, Glob, Grep, Write, Edit, Bash
 metadata:
