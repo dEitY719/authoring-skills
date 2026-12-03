@@ -4,6 +4,7 @@ description: >-
   Design a command-naming refactor and file the tracking issue(s) — never
   touch code. Use on /authoring:command-rename, "명령 네이밍 통일 이슈 만들어",
   "rename this command family". The rename itself runs later via /gh-flow:issue.
+disable-model-invocation: true
 allowed-tools: Bash, Read, Grep, Agent
 compatibility:
   network: required

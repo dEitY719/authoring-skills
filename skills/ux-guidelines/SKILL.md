@@ -5,6 +5,7 @@ description: >-
   echo/printf/ANSI with semantic ux_lib calls (ux_header, ux_section,
   ux_bullet). Use on "/authoring:ux-guidelines", "help 함수 UX 가이드라인대로
   리팩터링", or a bulk shell-common UX review.
+disable-model-invocation: true
 allowed-tools: Read, Glob, Grep, Write, Edit, Bash
 metadata:
   model_recommendation:
