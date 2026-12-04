@@ -57,6 +57,7 @@ metadata:
     reason: "bounded analysis"
     claude: prefer
     non_claude: advisory-only
+  callee: true
 ---
 # Clean Skill
 Nothing but prose here.
@@ -901,10 +902,47 @@ eq "flnk: 18 links to read files (data/, references/, SKILL.md) stay silent" "$(
 
 eq "self: 15 skill-check's git/gh helpers declare compatibility.network" "$(row "$(sh "$here/skill_check.sh" "$here/../SKILL.md")" 15)" PASS
 
+# ---------- Check 20: Invocation Gate (issue #115) ----------
+inv="$work/inv"
+mkdir -p "$inv/repo/.git" "$inv/other"
+mkskill "$inv/repo/.claude-plugin/plugin.json" <<'EOF'
+{"name": "plug"}
+EOF
+# inv_skill <name> <extra-frontmatter-line> [body-line]
+inv_skill() {
+  printf -- '---\nname: %s\ndescription: d.\n%s\n---\n# %s\n%s\n' "$1" "$2" "$1" "${3:-}" |
+    mkskill "$inv/repo/skills/$1/SKILL.md"
+}
+inv_skill called-dmi 'disable-model-invocation: true'
+inv_skill called-open 'license: MIT'
+inv_skill entry-open 'license: MIT'
+inv_skill entry-dmi 'disable-model-invocation: true'
+inv_skill marked-dmi "disable-model-invocation: true
+metadata:
+  callee: true"
+inv_skill caller 'license: MIT' 'Run `Skill(plug:called-dmi, "x")`, then skill: "called-open", then Skill(plug:entry-open-two).'
+inv_skill entry-open-two 'disable-model-invocation: true'
+c20() { row "$(sh "$here/skill_check.sh" "$inv/repo/skills/$1/SKILL.md")" 20; }
+eq "inv: callee with the field warns"         "$(c20 called-dmi)" WARN
+eq "inv: callee without the field passes"     "$(c20 called-open)" PASS
+eq "inv: entry skill without the field warns" "$(c20 entry-open)" WARN
+eq "inv: entry skill with the field passes"   "$(c20 entry-dmi)" PASS
+eq "inv: metadata.callee marker + field warns" "$(c20 marked-dmi)" WARN
+eq "inv: a longer name is not a caller of its prefix" "$(c20 entry-open)" WARN
+case $(note "$(sh "$here/skill_check.sh" "$inv/repo/skills/called-dmi/SKILL.md")" 20) in
+  *skills/caller/SKILL.md*) ok "inv: note names the caller file" ;;
+  *) no "inv: note names the caller file" "got [$(note "$(sh "$here/skill_check.sh" "$inv/repo/skills/called-dmi/SKILL.md")" 20)]" ;;
+esac
+# A caller outside the repo is seen only once SKILL_CHECK_CALLER_ROOT widens the search.
+printf 'Skill(plug:entry-dmi)\n' | mkskill "$inv/other/SKILL.md"
+eq "inv: repo-root search misses an outside caller" "$(c20 entry-dmi)" PASS
+eq "inv: SKILL_CHECK_CALLER_ROOT finds it" \
+  "$(SKILL_CHECK_CALLER_ROOT="$inv" sh "$here/skill_check.sh" "$inv/repo/skills/entry-dmi/SKILL.md" | awk -F'\t' '$1 == 20 { print $2 }')" WARN
+
 # ---------- Check 19: eleven judged results ----------
 o=$(sh "$here/skill_check.sh" "$good" PASS PASS PASS PASS PASS PASS PASS PASS PASS PASS WARN)
 eq "j19: eleven-result form emits row 19" "$(row "$o" 19)" WARN
-eq "j19: score counts 19 checks" "$(printf '%s\n' "$o" | awk -F'\t' '$1 == "score" { print $2 }')" 16/17
+eq "j19: score counts 20 checks" "$(printf '%s\n' "$o" | awk -F'\t' '$1 == "score" { print $2 }')" 17/18
 if sh "$here/skill_check.sh" "$good" $j10 >/dev/null 2>&1; then
   no "j19: ten-result form rejected" "exited 0, expected 2"
 else

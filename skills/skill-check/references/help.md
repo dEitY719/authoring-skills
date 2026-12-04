@@ -42,7 +42,7 @@ Migration: `--recursive` now walks repos under a directory. The old
 `<path> --recursive` (Check 13 Sub-skill Model Plan depth) is `--deep-subskills`;
 the old form exits 2 with that hint.
 
-Checks run (19 total):
+Checks run (20 total):
   Structure (1-5):    Line Count, Progressive Disclosure, Frontmatter Validity,
                       References Directory Usage, Output Report Defined
   UX Quality (6-12):  Help Flag Pattern, Step Structure, Options Documentation,

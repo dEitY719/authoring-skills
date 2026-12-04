@@ -695,6 +695,57 @@ esac
 flag_skipped "$r17" "$n17" "$port_links"; r17=$fr n17=$fn
 flag_skipped "$r18" "$n18" "$port_links"; r18=$fr n18=$fn
 
+# ---------- Check 20: Invocation Gate ----------
+# A user-entry skill should carry `disable-model-invocation: true`; a callee
+# (another skill's `Skill(` / `skill: "` names it, or it declares
+# `metadata.callee: true` for callers no search can see -- a cron prompt, a
+# repo outside the search root) must not, or the pipeline calling it breaks
+# (issue #115). The search root is SKILL_CHECK_CALLER_ROOT, else the repo root.
+# shortcut: only the two call forms above count as a caller; a prose
+# "run /plugin:skill" instruction is not detected -- declare metadata.callee.
+inv_name=$(printf '%s\n' "$fm" | awk -F': *' '/^name:/ { print $2; exit }' | tr -d "\"' ")
+[ -n "$inv_name" ] || inv_name=$(basename "$dir")
+inv_manifest=$(find_upward "$dir" .claude-plugin/plugin.json)
+inv_plugin=''
+[ -z "$inv_manifest" ] ||
+  inv_plugin=$(grep -m1 '"name"' "$inv_manifest" | sed -E 's/.*"name"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/')
+inv_root=${SKILL_CHECK_CALLER_ROOT:-}
+if [ -z "$inv_root" ]; then
+  inv_root=$dir
+  while [ ! -e "$inv_root/.git" ] && [ "$inv_root" != / ]; do inv_root=$(dirname "$inv_root"); done
+  # No repo above: search only beside the skill, never from /.
+  [ "$inv_root" != / ] || inv_root=$(dirname "$dir")
+fi
+inv_root=$(cd "$inv_root" 2>/dev/null && pwd) || inv_root=$(dirname "$dir")
+re_esc() { printf '%s' "$1" | sed 's/[].[^$*+?(){}|\\/]/\\&/g'; }
+inv_re="(Skill\\(|skill: *\")[\"']?"
+[ -z "$inv_plugin" ] || inv_re="$inv_re($(re_esc "$inv_plugin"):)?"
+inv_re="$inv_re$(re_esc "$inv_name")([^A-Za-z0-9_:-]|\$)"
+inv_callers=$(grep -rlE --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=tests \
+  --include='*.md' --include='*.sh' --include='*.py' --include='*.js' \
+  --include='*.json' --include='*.yaml' --include='*.yml' --include='*.txt' \
+  -e "$inv_re" "$inv_root" 2>/dev/null | grep -vF "$dir/" | LC_ALL=C sort || :)
+inv_marker=''
+printf '%s\n' "$meta_block" | grep -qE '^[[:space:]]+callee:[[:space:]]*true[[:space:]]*$' && inv_marker=1
+inv_dmi=''
+printf '%s\n' "$fm" | grep -qE '^disable-model-invocation:[[:space:]]*true' && inv_dmi=1
+if [ -n "$inv_callers" ]; then
+  inv_why="called via Skill( by $(summarize "$(printf '%s\n' "$inv_callers" | sed "s|^$inv_root/||")")"
+elif [ -n "$inv_marker" ]; then
+  inv_why='declared metadata.callee: true'
+else
+  inv_why=''
+fi
+if [ -n "$inv_why" ] && [ -n "$inv_dmi" ]; then
+  r20=WARN; n20="callee has disable-model-invocation: true -- its callers cannot invoke it ($inv_why)"
+elif [ -n "$inv_why" ]; then
+  r20=PASS; n20="callee, model invocation kept ($inv_why)"
+elif [ -n "$inv_dmi" ]; then
+  r20=PASS; n20='user-only: disable-model-invocation: true'
+else
+  r20=WARN; n20='no disable-model-invocation: true and no caller found; add it, or declare metadata.callee: true if a cron or another repo calls this skill'
+fi
+
 # ---------- Report ----------
 pass=0 fail=0 na=0
 out() {
@@ -727,10 +778,11 @@ out 16 "$r16" "$n16"
 out 17 "$r17" "$n17"
 out 18 "$r18" "$n18"
 out 19 "$j19" 'auditor judgment'
+out 20 "$r20" "$n20"
 
 [ -n "$j2" ] || exit 0
 
-total=$((19 - na))
+total=$((20 - na))
 if [ "$total" -le 0 ]; then
   verdict='N/A'
 elif [ "$pass" -eq "$total" ]; then

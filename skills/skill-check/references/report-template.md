@@ -51,6 +51,11 @@ References dir: <exists / missing>
 | 17 | Bundle Self-containment      | WARN   | 1 path(s) outside the skill dir: references/a.md:4 -> ../../../lib/x.sh |
 | 18 | Plugin-root Fallback         | N/A    | no CLAUDE_PLUGIN_ROOT expansion            |
 
+### Invocation Gate Check
+| #  | Check                        | Result | Notes                                      |
+|----|------------------------------|--------|--------------------------------------------|
+| 20 | Invocation Gate              | WARN   | no disable-model-invocation: true and no caller found |
+
 Recommended tier: haiku — read-only audit, bounded output (declared: none yet)
 
 Score: 7/17 checks passed (7 warnings, 3 fails, 2 N/A)
@@ -91,7 +96,7 @@ Confirm with the real security scanner -- it, not this audit, is the source of t
 Rules:
 - Only include WARN and FAIL items in Issues & Improvements section
 - Quote actual lines from the file when describing problems
-- Score denominator excludes N/A checks (19 checks total, minus any N/A)
+- Score denominator excludes N/A checks (20 checks total, minus any N/A)
 - Check 16 always reports the measured character count in Notes, so the
   overage is actionable without re-running a measurement
 - The "Model Recommendation Check" table row + "Recommended tier" line are
