@@ -923,15 +923,18 @@ metadata:
 inv_skill caller 'license: MIT' 'Run `Skill(plug:called-dmi, "x")`, then skill: "called-open", then Skill(plug:entry-open-two).'
 inv_skill entry-open-two 'disable-model-invocation: true'
 c20() { row "$(sh "$here/skill_check.sh" "$inv/repo/skills/$1/SKILL.md")" 20; }
+# wide <skill> -- the full report with SKILL_CHECK_CALLER_ROOT widened to $inv.
+wide() { SKILL_CHECK_CALLER_ROOT="$inv" sh "$here/skill_check.sh" "$inv/repo/skills/$1/SKILL.md"; }
 eq "inv: callee with the field warns"         "$(c20 called-dmi)" WARN
 eq "inv: callee without the field passes"     "$(c20 called-open)" PASS
 eq "inv: entry skill without the field warns" "$(c20 entry-open)" WARN
 eq "inv: entry skill with the field passes"   "$(c20 entry-dmi)" PASS
 eq "inv: metadata.callee marker + field warns" "$(c20 marked-dmi)" WARN
 eq "inv: a longer name is not a caller of its prefix" "$(c20 entry-open)" WARN
-case $(note "$(sh "$here/skill_check.sh" "$inv/repo/skills/called-dmi/SKILL.md")" 20) in
+n=$(note "$(sh "$here/skill_check.sh" "$inv/repo/skills/called-dmi/SKILL.md")" 20)
+case $n in
   *skills/caller/SKILL.md*) ok "inv: note names the caller file" ;;
-  *) no "inv: note names the caller file" "got [$(note "$(sh "$here/skill_check.sh" "$inv/repo/skills/called-dmi/SKILL.md")" 20)]" ;;
+  *) no "inv: note names the caller file" "got [$n]" ;;
 esac
 inv_skill plug:colon 'disable-model-invocation: true'
 inv_skill colon-caller 'license: MIT' 'Skill(plug:colon)'
@@ -945,18 +948,16 @@ inv_skill self-ref 'disable-model-invocation: true'
 printf 'Skill(plug:self-ref)\n' | mkskill "$inv/repo/.claude/worktrees/w/skills/self-ref/SKILL.md"
 printf '{"name": "plug"}\n' | mkskill "$inv/copy/.claude-plugin/plugin.json"
 printf 'Skill(plug:self-ref)\n' | mkskill "$inv/copy/skills/self-ref/SKILL.md"
-eq "inv: copies of the audited repo are no callers" \
-  "$(SKILL_CHECK_CALLER_ROOT="$inv" sh "$here/skill_check.sh" "$inv/repo/skills/self-ref/SKILL.md" | awk -F'\t' '$1 == 20 { print $2 }')" PASS
+eq "inv: copies of the audited repo are no callers" "$(row "$(wide self-ref)" 20)" PASS
 # A caller outside the repo is seen only once SKILL_CHECK_CALLER_ROOT widens the search.
 printf 'Skill(plug:entry-dmi)\n' | mkskill "$inv/other/SKILL.md"
 eq "inv: repo-root search misses an outside caller" "$(c20 entry-dmi)" PASS
-case $(SKILL_CHECK_CALLER_ROOT="$inv" sh "$here/skill_check.sh" "$inv/repo/skills/entry-dmi/SKILL.md" | awk -F'\t' '$1 == 20 { print $3 }') in
+case $(note "$(wide entry-dmi)" 20) in
   *other/*) no "inv: sibling repo paths stay out of the note" "note names the sibling file" ;;
   *"sibling repos"*) ok "inv: sibling repo paths stay out of the note" ;;
   *) no "inv: sibling repo paths stay out of the note" "no sibling count in the note" ;;
 esac
-eq "inv: SKILL_CHECK_CALLER_ROOT finds it" \
-  "$(SKILL_CHECK_CALLER_ROOT="$inv" sh "$here/skill_check.sh" "$inv/repo/skills/entry-dmi/SKILL.md" | awk -F'\t' '$1 == 20 { print $2 }')" WARN
+eq "inv: SKILL_CHECK_CALLER_ROOT finds it" "$(row "$(wide entry-dmi)" 20)" WARN
 
 # ---------- Check 19: eleven judged results ----------
 o=$(sh "$here/skill_check.sh" "$good" PASS PASS PASS PASS PASS PASS PASS PASS PASS PASS WARN)
