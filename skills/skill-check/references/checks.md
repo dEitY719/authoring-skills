@@ -507,12 +507,13 @@ from invoking the skill, which breaks every pipeline that calls it.
 
 A skill is a callee when either holds:
 
-- another file under the search root names it in a call form —
+- another file in a searched tree names it in a call form —
   `Skill(<name>` or `Skill(<plugin>:<name>`, or `skill: "<name>"` /
   `skill: "<plugin>:<name>"` (the audited skill's own directory, `tests/`,
-  `.git/` and `node_modules/` are skipped). The search root is
-  `SKILL_CHECK_CALLER_ROOT` when set, else the audited repo's root; batch
-  `-R` runs set it to the `-R` directory so callers in sibling repos count;
+  `.git/`, `node_modules/`, `worktrees/` and `.worktrees/` are skipped). The
+  audited repo is always searched. `SKILL_CHECK_CALLER_ROOT`, which batch `-R`
+  runs set to the `-R` directory, adds the sibling repos directly under it;
+  other checkouts of the audited repo there are skipped;
 - its frontmatter declares `metadata.callee: true` — the opt-out marker for
   callers no search can see: a cron prompt, a repo outside the search root, or
   a prose "run `/<plugin>:<name>`" instruction (not a call form, not detected).
@@ -520,7 +521,7 @@ A skill is a callee when either holds:
 | Result | Criteria |
 |---|---|
 | PASS | not a callee and `disable-model-invocation: true` is set; OR a callee without the field (the note names the callers, or the marker) |
-| WARN | not a callee and the field is missing → suggest adding it, or `metadata.callee: true` if something unseen calls the skill; OR a callee that sets the field → its callers cannot invoke it; the note lists up to five caller files |
+| WARN | not a callee and the field is missing → suggest adding it, or `metadata.callee: true` if something unseen calls the skill; OR a callee that sets the field → its callers cannot invoke it; the note lists up to five caller files of the audited repo and only counts those in sibling repos (the note can reach an issue body) |
 
 **Name-only is deferred.** A name-only skill (listed by name, description kept
 out of the model's context) has no frontmatter field in Claude Code yet

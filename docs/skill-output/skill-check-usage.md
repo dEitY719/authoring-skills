@@ -25,7 +25,7 @@ Score: 17/17 checks passed (0 warnings, 0 fails, 3 N/A) · Verdict: EXCELLENT
 
 | 판정 | 개수 | 해당 검사 |
 |---|---|---|
-| PASS | 16 | 1–12, 14–17 |
+| PASS | 17 | 1–12, 14–17, 20 |
 | WARN | 0 | — |
 | FAIL | 0 | — |
 | N/A | 3 | 13 Model Tier (`disable-model-invocation: true`) · 18 Plugin-root Fallback (`CLAUDE_PLUGIN_ROOT` 미사용) · 19 Credential-to-Network Flow (헬퍼가 네트워크 호출을 하지 않음) |
@@ -46,7 +46,7 @@ Recommended tier: haiku — audit-only linter, bounded output (declared: haiku, 
 
 19번은 `checks.md` 의 N/A 기준 첫 갈래다 — 15번이 network signal 을 찾지 못했으므로 N/A.
 
-재현: 기계 판정 8개는 `lib/skill_check.sh` 가, 나머지 11개는 감사자 판정이다.
+재현: 기계 판정 9개는 `lib/skill_check.sh` 가, 나머지 11개는 감사자 판정이다.
 
 ```
 sh skills/skill-check/lib/skill_check.sh skills/sh-check/SKILL.md \
