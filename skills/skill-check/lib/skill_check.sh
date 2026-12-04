@@ -696,7 +696,7 @@ flag_skipped "$r17" "$n17" "$port_links"; r17=$fr n17=$fn
 flag_skipped "$r18" "$n18" "$port_links"; r18=$fr n18=$fn
 
 # ---------- Check 20: Invocation Gate ----------
-# A user-entry skill should carry `disable-model-invocation: true`; a callee
+# A user-only skill should carry `disable-model-invocation: true`; a callee
 # (another skill's `Skill(` / `skill: "` names it, or it declares
 # `metadata.callee: true` for callers no search can see -- a cron prompt, a
 # repo outside the search root) must not, or the pipeline calling it breaks
@@ -718,7 +718,7 @@ inv_repo=$dir
 while [ ! -e "$inv_repo/.git" ] && [ "$inv_repo" != / ]; do inv_repo=$(dirname "$inv_repo"); done
 # No repo above: search only beside the skill, never from /.
 [ "$inv_repo" != / ] || inv_repo=$(dirname "$dir")
-inv_rel=${dir#"$inv_repo"}; inv_rel=${inv_rel#/}
+inv_common=$(git -C "$inv_repo" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || :)
 re_esc() { printf '%s' "$1" | sed 's/[].[^$*+?(){}|\\/]/\\&/g'; }
 inv_re="(Skill\\(|skill: *\")[\"']?"
 [ -z "$inv_plugin" ] || inv_re="$inv_re($(re_esc "$inv_plugin"):)?"
@@ -740,10 +740,10 @@ inv_ext=0
 if [ -n "${SKILL_CHECK_CALLER_ROOT:-}" ]; then
   inv_ext=$(for c in "$SKILL_CHECK_CALLER_ROOT"/*/; do
     [ -d "$c" ] || continue
-    # Another checkout of the audited repo (a snapshot's source, a linked
-    # worktree) is not a sibling: its copy of this skill would call itself.
-    [ "$(inv_pname "$c.claude-plugin/plugin.json")" = "$inv_plugin" ] &&
-      { [ -n "$inv_plugin" ] || [ -f "$c$inv_rel/SKILL.md" ]; } && continue
+    # Only linked worktrees share a git common directory. A plugin name is
+    # not a repository identity; independent repos may use the same name.
+    c_common=$(git -C "$c" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || :)
+    [ -z "$inv_common" ] || [ "$c_common" != "$inv_common" ] || continue
     inv_grep "$c"
   done | grep -c . || :)
 fi
@@ -760,13 +760,13 @@ elif [ -n "$inv_marker" ]; then
   inv_why='declared metadata.callee: true'
 fi
 if [ -n "$inv_why" ] && [ -n "$inv_dmi" ]; then
-  r20=WARN; n20="callee has disable-model-invocation: true -- its callers cannot invoke it ($inv_why)"
+  r20=WARN; n20="possible callee has disable-model-invocation: true -- verify callers; model invocation is disabled ($inv_why)"
 elif [ -n "$inv_why" ]; then
   r20=PASS; n20="callee, model invocation kept ($inv_why)"
 elif [ -n "$inv_dmi" ]; then
   r20=PASS; n20='user-only: disable-model-invocation: true'
 else
-  r20=WARN; n20='no disable-model-invocation: true and no caller found; add it, or declare metadata.callee: true if a cron or another repo calls this skill'
+  r20=WARN; n20='no disable-model-invocation: true and no caller found; confirm intent before adding it; retain model invocation for automatic skills, or declare metadata.callee: true for unseen callers'
 fi
 
 # ---------- Report ----------
