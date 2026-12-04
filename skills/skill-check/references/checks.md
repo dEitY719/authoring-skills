@@ -501,8 +501,8 @@ identical between that script and this section.
 ### Check 20: Invocation Gate
 Mechanical, **WARN-only**. Claude Code lets a plugin skill be made user-only
 only through its own frontmatter: `disable-model-invocation: true` (no
-user/policy/flag setting reaches a single plugin skill). So a user-entry skill
-should carry it — and a **callee** must not, because the field stops the model
+user/policy/flag setting reaches a single plugin skill). A skill intended only
+for user invocation should carry it — and a **callee** must not, because the field stops the model
 from invoking the skill, which breaks every pipeline that calls it.
 
 A skill is a callee when either holds:
@@ -513,7 +513,7 @@ A skill is a callee when either holds:
   `.git/`, `node_modules/`, `worktrees/` and `.worktrees/` are skipped). The
   audited repo is always searched. `SKILL_CHECK_CALLER_ROOT`, which batch `-R`
   runs set to the `-R` directory, adds the sibling repos directly under it;
-  other checkouts of the audited repo there are skipped;
+  linked worktrees sharing the audited repo's Git common directory are skipped;
 - its frontmatter declares `metadata.callee: true` — the opt-out marker for
   callers no search can see: a cron prompt, a repo outside the search root, or
   a prose "run `/<plugin>:<name>`" instruction (not a call form, not detected).
@@ -521,7 +521,11 @@ A skill is a callee when either holds:
 | Result | Criteria |
 |---|---|
 | PASS | not a callee and `disable-model-invocation: true` is set; OR a callee without the field (the note names the callers, or the marker) |
-| WARN | not a callee and the field is missing → suggest adding it, or `metadata.callee: true` if something unseen calls the skill; OR a callee that sets the field → its callers cannot invoke it; the note lists up to five caller files of the audited repo and only counts those in sibling repos (the note can reach an issue body) |
+| WARN | no caller found and the field is missing → confirm whether the skill is intended to be user-only before adding it; retain model invocation for automatic skills, or use `metadata.callee: true` for unseen callers; OR a possible callee sets the field → check its callers; the note lists up to five caller files of the audited repo and only counts those in sibling repos (the note can reach an issue body) |
+
+Caller detection is heuristic: examples, comments and documentation can match,
+while dynamic calls and automatic model invocation can be missed. Inspect the
+reported evidence and intended behavior before changing frontmatter.
 
 **Name-only is deferred.** A name-only skill (listed by name, description kept
 out of the model's context) has no frontmatter field in Claude Code yet

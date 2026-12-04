@@ -928,6 +928,10 @@ wide() { SKILL_CHECK_CALLER_ROOT="$inv" sh "$here/skill_check.sh" "$inv/repo/ski
 eq "inv: callee with the field warns"         "$(c20 called-dmi)" WARN
 eq "inv: callee without the field passes"     "$(c20 called-open)" PASS
 eq "inv: entry skill without the field warns" "$(c20 entry-open)" WARN
+case $(note "$(sh "$here/skill_check.sh" "$inv/repo/skills/entry-open/SKILL.md")" 20) in
+  *'confirm intent before adding it'*) ok "inv: warning preserves automatic invocation until intent is confirmed" ;;
+  *) no "inv: warning preserves automatic invocation until intent is confirmed" "missing intent guidance" ;;
+esac
 eq "inv: entry skill with the field passes"   "$(c20 entry-dmi)" PASS
 eq "inv: metadata.callee marker + field warns" "$(c20 marked-dmi)" WARN
 eq "inv: a longer name is not a caller of its prefix" "$(c20 entry-open)" WARN
@@ -943,12 +947,12 @@ inv_skill commented-dmi "disable-model-invocation: true
 metadata:
   callee: true # a cron prompt"
 eq "inv: a commented callee marker counts" "$(c20 commented-dmi)" WARN
-# A nested worktree, or another checkout of the same plugin, is no caller.
+# A nested worktree is no caller; matching plugin names do not prove identity.
 inv_skill self-ref 'disable-model-invocation: true'
 printf 'Skill(plug:self-ref)\n' | mkskill "$inv/repo/.claude/worktrees/w/skills/self-ref/SKILL.md"
 printf '{"name": "plug"}\n' | mkskill "$inv/copy/.claude-plugin/plugin.json"
 printf 'Skill(plug:self-ref)\n' | mkskill "$inv/copy/skills/self-ref/SKILL.md"
-eq "inv: copies of the audited repo are no callers" "$(row "$(wide self-ref)" 20)" PASS
+eq "inv: same-named independent repo remains a caller" "$(row "$(wide self-ref)" 20)" WARN
 # A caller outside the repo is seen only once SKILL_CHECK_CALLER_ROOT widens the search.
 printf 'Skill(plug:entry-dmi)\n' | mkskill "$inv/other/SKILL.md"
 eq "inv: repo-root search misses an outside caller" "$(c20 entry-dmi)" PASS

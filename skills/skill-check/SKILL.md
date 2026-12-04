@@ -83,7 +83,7 @@ when another harness installs just this one directory.
 Does a secret read by a helper reach a network call — a security-scanner
 HIGH finding on its own.
 
-**Check 20: Invocation Gate** (WARN-only) — `disable-model-invocation` on entry skills, never on callees.
+**Check 20: Invocation Gate** (WARN-only) — check intended invocation before changing `disable-model-invocation`.
 
 ## Step 3: Output the Report
 
