@@ -1,6 +1,6 @@
 # Skill Quality Checks
 
-Nineteen checks, each rated PASS / WARN / FAIL / N/A.
+Twenty checks, each rated PASS / WARN / FAIL / N/A.
 
 ---
 
@@ -169,8 +169,8 @@ inputs/outputs, and a direct call pattern such as
 `bash skills/<name>/lib/<script>.sh` or
 `python skills/<name>/lib/<script>.py`.
 
-`authoring:skill-check` extracts its own eight mechanical checks (1, 11, 13
-shape, 14, 15, 16, 17, 18) plus the score/verdict arithmetic this way:
+`authoring:skill-check` extracts its own nine mechanical checks (1, 11, 13
+shape, 14, 15, 16, 17, 18, 20) plus the score/verdict arithmetic this way:
 `skills/skill-check/lib/skill_check.sh` — usage, the full I/O contract, and
 exit codes are documented in that script's own header. Invoked from Step 2.
 
@@ -493,3 +493,40 @@ the skill (Check 17).
 Executable mirror for both: `skills/skill-check/lib/skill_check.sh` Checks
 17–18, self-tested by `skills/skill-check/lib/selftest.sh`. Keep the rules
 identical between that script and this section.
+
+---
+
+## Invocation Gate Check (20)
+
+### Check 20: Invocation Gate
+Mechanical, **WARN-only**. Claude Code lets a plugin skill be made user-only
+only through its own frontmatter: `disable-model-invocation: true` (no
+user/policy/flag setting reaches a single plugin skill). So a user-entry skill
+should carry it — and a **callee** must not, because the field stops the model
+from invoking the skill, which breaks every pipeline that calls it.
+
+A skill is a callee when either holds:
+
+- another file under the search root names it in a call form —
+  `Skill(<name>` or `Skill(<plugin>:<name>`, or `skill: "<name>"` /
+  `skill: "<plugin>:<name>"` (the audited skill's own directory, `tests/`,
+  `.git/` and `node_modules/` are skipped). The search root is
+  `SKILL_CHECK_CALLER_ROOT` when set, else the audited repo's root; batch
+  `-R` runs set it to the `-R` directory so callers in sibling repos count;
+- its frontmatter declares `metadata.callee: true` — the opt-out marker for
+  callers no search can see: a cron prompt, a repo outside the search root, or
+  a prose "run `/<plugin>:<name>`" instruction (not a call form, not detected).
+
+| Result | Criteria |
+|---|---|
+| PASS | not a callee and `disable-model-invocation: true` is set; OR a callee without the field (the note names the callers, or the marker) |
+| WARN | not a callee and the field is missing → suggest adding it, or `metadata.callee: true` if something unseen calls the skill; OR a callee that sets the field → its callers cannot invoke it; the note lists up to five caller files |
+
+**Name-only is deferred.** A name-only skill (listed by name, description kept
+out of the model's context) has no frontmatter field in Claude Code yet
+(checked against 2.1.335). This check does not invent one; add a name-only
+criterion here once Claude Code ships the field. Until then, Check 16 bounds
+the description's context cost.
+
+Executable mirror: `skills/skill-check/lib/skill_check.sh` Check 20,
+self-tested by `skills/skill-check/lib/selftest.sh`.

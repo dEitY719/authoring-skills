@@ -1,7 +1,7 @@
 ---
 name: skill-check
 description: >-
-  Audit a SKILL.md, a repo, or every repo under a dir on 19 checks; batch runs
+  Audit a SKILL.md, a repo, or every repo under a dir on 20 checks; batch runs
   file an issue per failing skill. Use for "check my skill", "audit all
   skills", "스킬 점검해줘", "/authoring:skill-check". Not for
   AGENTS.md/CLAUDE.md — use harness:ai-context.
@@ -12,7 +12,7 @@ compatibility:
 metadata:
   model_recommendation:
     tier: sonnet
-    reason: "19-criteria SKILL.md audit across four reference files; judgment on WARN/FAIL boundaries and sub-skill tier planning"
+    reason: "20-criteria SKILL.md audit across four reference files; judgment on WARN/FAIL boundaries and sub-skill tier planning"
     claude: prefer
     non_claude: advisory-only
 license: MIT
@@ -48,7 +48,7 @@ single mode files only with `--issue`, so callers such as
   `skill_scan.sh scan`. With issue filing on, it audits the issue target's
   default-branch snapshot, never the working tree.
 
-## Step 2: Run Nineteen Checks
+## Step 2: Run Twenty Checks
 
 Run the mechanical half first, once per SKILL.md:
 
@@ -56,8 +56,8 @@ Run the mechanical half first, once per SKILL.md:
 sh <skill-dir>/lib/skill_check.sh <path>
 ```
 
-It decides the eight mechanical checks (1, 11, 13, 14, 15, 16, 17, 18). Read
-`references/checks.md` for all 19 check definitions and PASS/WARN/FAIL/N/A
+It decides the nine mechanical checks (1, 11, 13–18, 20). Read
+`references/checks.md` for all 20 check definitions and PASS/WARN/FAIL/N/A
 criteria, and judge the remaining eleven (2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 19)
 yourself. Re-run with those eleven results appended, in check-id order, to get
 the combined score/verdict row. Audit-only — never stop on failure; report
@@ -82,6 +82,8 @@ when another harness installs just this one directory.
 **Check 19: Credential-to-Network Flow** (model-judged, WARN-only)
 Does a secret read by a helper reach a network call — a security-scanner
 HIGH finding on its own.
+
+**Check 20: Invocation Gate** (WARN-only) — `disable-model-invocation` on entry skills, never on callees.
 
 ## Step 3: Output the Report
 

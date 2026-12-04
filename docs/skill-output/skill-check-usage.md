@@ -1,6 +1,6 @@
 # skill-check 사용 결과
 
-> **한 줄 요약** — `SKILL.md` 파일 하나를 받아 19개 항목의 감사 리포트를 생성합니다.
+> **한 줄 요약** — `SKILL.md` 파일 하나를 받아 20개 항목의 감사 리포트를 생성합니다.
 
 ```
 SKILL.md  ──▶  /authoring:skill-check  ──▶  감사 리포트 (PASS/WARN/FAIL/N-A)
@@ -21,7 +21,7 @@ SKILL.md  ──▶  /authoring:skill-check  ──▶  감사 리포트 (PASS/W
 
 ## 3. 결과
 
-Score: 16/16 checks passed (0 warnings, 0 fails, 3 N/A) · Verdict: EXCELLENT
+Score: 17/17 checks passed (0 warnings, 0 fails, 3 N/A) · Verdict: EXCELLENT
 
 | 판정 | 개수 | 해당 검사 |
 |---|---|---|
@@ -36,6 +36,7 @@ Score: 16/16 checks passed (0 warnings, 0 fails, 3 N/A) · Verdict: EXCELLENT
 | 14 | License Declaration                | PASS | license declared in frontmatter
 | 15 | Capability Declaration Consistency | PASS | no network signal in helpers
 | 19 | Credential-to-Network Flow         | N/A  | no helper makes a network call
+| 20 | Invocation Gate                    | PASS | user-only: disable-model-invocation: true
 Recommended tier: haiku — audit-only linter, bounded output (declared: haiku, agrees)
 ```
 
@@ -50,7 +51,7 @@ Recommended tier: haiku — audit-only linter, bounded output (declared: haiku, 
 ```
 sh skills/skill-check/lib/skill_check.sh skills/sh-check/SKILL.md \
   PASS PASS PASS PASS PASS PASS PASS PASS PASS PASS N/A
-# 마지막 줄: score  16/16  EXCELLENT
+# 마지막 줄: score  17/17  EXCELLENT
 ```
 
 Next Actions: 없음 (WARN·FAIL 0건). 대상 파일은 수정되지 않았습니다.

@@ -14,6 +14,10 @@ filing are in `references/issue-filing.md`.
 | repo | `-r, --repo <git-url>` | `git clone --depth 1` into a temp dir, then as dir; deleted afterwards |
 | recursive | `-R, --recursive <root>` | each git repo (`<d>/.git` exists) **directly** under `<root>`, each as dir |
 
+In recursive mode run `skill_check.sh` with `SKILL_CHECK_CALLER_ROOT=<root>`, so
+Check 20 counts a `Skill(` caller in a sibling repo; other modes search the
+audited repo only.
+
 `skill_scan.sh args` validates the arguments. Exit 2, with a message, for: more
 than one of `<path>`/`-d`/`-r`/`-R`; `--issue` with `--no-issue`; `-d`/`-r`/`-R`
 without a value; a `-r` value that is not a git URL; and the pre-rename
