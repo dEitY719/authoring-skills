@@ -309,8 +309,8 @@
     <div class="score-grid">
       <div class="stat stat--ok">
         <span class="label">PASS</span>
-        <div class="value">16</div>
-        <div class="sub">1–12 · 14–17</div>
+        <div class="value">17</div>
+        <div class="sub">1–12 · 14–17 · 20</div>
       </div>
       <div class="stat stat--warn">
         <span class="label">WARN</span>
@@ -329,12 +329,12 @@
       </div>
     </div>
 
-    <div class="bar" role="img" aria-label="PASS 16, WARN 0, FAIL 0, N/A 3">
-      <span class="b-pass" style="width:84.21%"></span>
-      <span class="b-na" style="width:15.79%"></span>
+    <div class="bar" role="img" aria-label="PASS 17, WARN 0, FAIL 0, N/A 3">
+      <span class="b-pass" style="width:85%"></span>
+      <span class="b-na" style="width:15%"></span>
     </div>
     <div class="bar-legend">
-      <span><i style="background:var(--ok)"></i>PASS 16</span>
+      <span><i style="background:var(--ok)"></i>PASS 17</span>
       <span><i style="background:var(--warn)"></i>WARN 0</span>
       <span><i style="background:var(--fail)"></i>FAIL 0</span>
       <span><i style="background:#c6cad2"></i>N/A 3</span>
@@ -348,8 +348,8 @@
         <tbody>
           <tr>
             <td><span class="verdict v-pass">PASS</span></td>
-            <td class="count">16</td>
-            <td>1–12, 14–17</td>
+            <td class="count">17</td>
+            <td>1–12, 14–17, 20</td>
           </tr>
           <tr>
             <td><span class="verdict v-warn">WARN</span></td>
@@ -387,7 +387,7 @@ Recommended tier: haiku — audit-only linter, bounded output (declared: haiku, 
       19번은 <code>checks.md</code> 의 N/A 기준 첫 갈래다 — 15번이 network signal 을 찾지 못했으므로 N/A.
     </p>
 
-    <p class="lede" style="margin:26px 0 10px">재현 — 기계 판정 8개는 <code>lib/skill_check.sh</code>, 나머지 11개는 감사자 판정</p>
+    <p class="lede" style="margin:26px 0 10px">재현 — 기계 판정 9개는 <code>lib/skill_check.sh</code>, 나머지 11개는 감사자 판정</p>
     <pre><code>sh skills/skill-check/lib/skill_check.sh skills/sh-check/SKILL.md \
   PASS PASS PASS PASS PASS PASS PASS PASS PASS PASS N/A
 <span class="cmt"># 마지막 줄: score  17/17  EXCELLENT</span></code></pre>

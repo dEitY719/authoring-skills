@@ -933,9 +933,28 @@ case $(note "$(sh "$here/skill_check.sh" "$inv/repo/skills/called-dmi/SKILL.md")
   *skills/caller/SKILL.md*) ok "inv: note names the caller file" ;;
   *) no "inv: note names the caller file" "got [$(note "$(sh "$here/skill_check.sh" "$inv/repo/skills/called-dmi/SKILL.md")" 20)]" ;;
 esac
+inv_skill plug:colon 'disable-model-invocation: true'
+inv_skill colon-caller 'license: MIT' 'Skill(plug:colon)'
+eq "inv: a colon name is matched whole" "$(c20 plug:colon)" WARN
+inv_skill commented-dmi "disable-model-invocation: true
+metadata:
+  callee: true # a cron prompt"
+eq "inv: a commented callee marker counts" "$(c20 commented-dmi)" WARN
+# A nested worktree, or another checkout of the same plugin, is no caller.
+inv_skill self-ref 'disable-model-invocation: true'
+printf 'Skill(plug:self-ref)\n' | mkskill "$inv/repo/.claude/worktrees/w/skills/self-ref/SKILL.md"
+printf '{"name": "plug"}\n' | mkskill "$inv/copy/.claude-plugin/plugin.json"
+printf 'Skill(plug:self-ref)\n' | mkskill "$inv/copy/skills/self-ref/SKILL.md"
+eq "inv: copies of the audited repo are no callers" \
+  "$(SKILL_CHECK_CALLER_ROOT="$inv" sh "$here/skill_check.sh" "$inv/repo/skills/self-ref/SKILL.md" | awk -F'\t' '$1 == 20 { print $2 }')" PASS
 # A caller outside the repo is seen only once SKILL_CHECK_CALLER_ROOT widens the search.
 printf 'Skill(plug:entry-dmi)\n' | mkskill "$inv/other/SKILL.md"
 eq "inv: repo-root search misses an outside caller" "$(c20 entry-dmi)" PASS
+case $(SKILL_CHECK_CALLER_ROOT="$inv" sh "$here/skill_check.sh" "$inv/repo/skills/entry-dmi/SKILL.md" | awk -F'\t' '$1 == 20 { print $3 }') in
+  *other/*) no "inv: sibling repo paths stay out of the note" "note names the sibling file" ;;
+  *"sibling repos"*) ok "inv: sibling repo paths stay out of the note" ;;
+  *) no "inv: sibling repo paths stay out of the note" "no sibling count in the note" ;;
+esac
 eq "inv: SKILL_CHECK_CALLER_ROOT finds it" \
   "$(SKILL_CHECK_CALLER_ROOT="$inv" sh "$here/skill_check.sh" "$inv/repo/skills/entry-dmi/SKILL.md" | awk -F'\t' '$1 == 20 { print $2 }')" WARN
 

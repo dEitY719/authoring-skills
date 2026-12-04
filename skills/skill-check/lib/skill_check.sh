@@ -700,41 +700,64 @@ flag_skipped "$r18" "$n18" "$port_links"; r18=$fr n18=$fn
 # (another skill's `Skill(` / `skill: "` names it, or it declares
 # `metadata.callee: true` for callers no search can see -- a cron prompt, a
 # repo outside the search root) must not, or the pipeline calling it breaks
-# (issue #115). The search root is SKILL_CHECK_CALLER_ROOT, else the repo root.
+# (issue #115). The audited repo is always searched; SKILL_CHECK_CALLER_ROOT
+# adds the sibling repos directly under it. Those are only counted: the note
+# lands in issue bodies, which may quote only what the audited repo publishes.
 # shortcut: only the two call forms above count as a caller; a prose
 # "run /plugin:skill" instruction is not detected -- declare metadata.callee.
-inv_name=$(printf '%s\n' "$fm" | awk -F': *' '/^name:/ { print $2; exit }' | tr -d "\"' ")
+# The whole value, not a colon-split field: `name: gh:pr` is a valid name.
+inv_name=$(printf '%s\n' "$fm" |
+  awk '/^name:/ { sub(/^name:[ \t]*/, ""); sub(/[ \t]+#.*/, ""); print; exit }' | tr -d "\"' \r")
 [ -n "$inv_name" ] || inv_name=$(basename "$dir")
-inv_manifest=$(find_upward "$dir" .claude-plugin/plugin.json)
-inv_plugin=''
-[ -z "$inv_manifest" ] ||
-  inv_plugin=$(grep -m1 '"name"' "$inv_manifest" | sed -E 's/.*"name"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/')
-inv_root=${SKILL_CHECK_CALLER_ROOT:-}
-if [ -z "$inv_root" ]; then
-  inv_root=$dir
-  while [ ! -e "$inv_root/.git" ] && [ "$inv_root" != / ]; do inv_root=$(dirname "$inv_root"); done
-  # No repo above: search only beside the skill, never from /.
-  [ "$inv_root" != / ] || inv_root=$(dirname "$dir")
-fi
-inv_root=$(cd "$inv_root" 2>/dev/null && pwd) || inv_root=$(dirname "$dir")
+# inv_pname <plugin.json> -- its "name", empty when there is no such file.
+inv_pname() {
+  [ ! -f "$1" ] || grep -m1 '"name"' "$1" | sed -E 's/.*"name"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/'
+}
+inv_plugin=$(inv_pname "$(find_upward "$dir" .claude-plugin/plugin.json)")
+inv_repo=$dir
+while [ ! -e "$inv_repo/.git" ] && [ "$inv_repo" != / ]; do inv_repo=$(dirname "$inv_repo"); done
+# No repo above: search only beside the skill, never from /.
+[ "$inv_repo" != / ] || inv_repo=$(dirname "$dir")
+inv_rel=${dir#"$inv_repo"}; inv_rel=${inv_rel#/}
 re_esc() { printf '%s' "$1" | sed 's/[].[^$*+?(){}|\\/]/\\&/g'; }
 inv_re="(Skill\\(|skill: *\")[\"']?"
 [ -z "$inv_plugin" ] || inv_re="$inv_re($(re_esc "$inv_plugin"):)?"
 inv_re="$inv_re$(re_esc "$inv_name")([^A-Za-z0-9_:-]|\$)"
-inv_callers=$(grep -rlE --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=tests \
-  --include='*.md' --include='*.sh' --include='*.py' --include='*.js' \
-  --include='*.json' --include='*.yaml' --include='*.yml' --include='*.txt' \
-  -e "$inv_re" "$inv_root" 2>/dev/null | grep -vF "$dir/" | LC_ALL=C sort || :)
+# inv_grep <root> -- files under <root> holding a call form, relative to it.
+# Run from inside <root>, so an excluded name never drops the root itself.
+# Nested worktrees are stale copies, this skill's own directory included.
+inv_grep() {
+  (cd "$1" && grep -rlE --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=tests \
+    --exclude-dir=worktrees --exclude-dir=.worktrees \
+    --include='*.md' --include='*.sh' --include='*.py' --include='*.js' \
+    --include='*.json' --include='*.yaml' --include='*.yml' --include='*.txt' \
+    -e "$inv_re" .) | sed 's|^\./||'
+}
+inv_own=$(inv_grep "$inv_repo" | while IFS= read -r f; do
+  case $inv_repo/$f in ("$dir"/*) ;; (*) printf '%s\n' "$f" ;; esac
+done | LC_ALL=C sort)
+inv_ext=0
+if [ -n "${SKILL_CHECK_CALLER_ROOT:-}" ]; then
+  inv_ext=$(for c in "$SKILL_CHECK_CALLER_ROOT"/*/; do
+    [ -d "$c" ] || continue
+    # Another checkout of the audited repo (a snapshot's source, a linked
+    # worktree) is not a sibling: its copy of this skill would call itself.
+    [ "$(inv_pname "$c.claude-plugin/plugin.json")" = "$inv_plugin" ] &&
+      { [ -n "$inv_plugin" ] || [ -f "$c$inv_rel/SKILL.md" ]; } && continue
+    inv_grep "$c"
+  done | grep -c . || :)
+fi
 inv_marker=''
-printf '%s\n' "$meta_block" | grep -qE '^[[:space:]]+callee:[[:space:]]*true[[:space:]]*$' && inv_marker=1
+printf '%s\n' "$meta_block" | grep -qE '^[[:space:]]+callee:[[:space:]]*true[[:space:]]*(#.*)?$' && inv_marker=1
 inv_dmi=''
 printf '%s\n' "$fm" | grep -qE '^disable-model-invocation:[[:space:]]*true' && inv_dmi=1
-if [ -n "$inv_callers" ]; then
-  inv_why="called via Skill( by $(summarize "$(printf '%s\n' "$inv_callers" | sed "s|^$inv_root/||")")"
+inv_why=''
+[ -z "$inv_own" ] || inv_why=$(summarize "$inv_own")
+[ "$inv_ext" -eq 0 ] || inv_why="${inv_why:+$inv_why; }$inv_ext file(s) in sibling repos, names withheld"
+if [ -n "$inv_why" ]; then
+  inv_why="called via Skill( by $inv_why"
 elif [ -n "$inv_marker" ]; then
   inv_why='declared metadata.callee: true'
-else
-  inv_why=''
 fi
 if [ -n "$inv_why" ] && [ -n "$inv_dmi" ]; then
   r20=WARN; n20="callee has disable-model-invocation: true -- its callers cannot invoke it ($inv_why)"
